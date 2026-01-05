@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sync'd Coach | Professional Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF8FA3', 
+                        primaryDark: '#FF6B85',
+                        dark: '#1A202C',
+                        light: '#FAFAFA',
+                        surface: '#FFFFFF'
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0, 0, 0, 0.08)',
+                        'glow': '0 4px 20px 0px rgba(255, 143, 163, 0.4)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #FAFAFA; }
+        .glass-panel { background: rgba(255, 255, 255, 0.98); border: 1px solid rgba(229, 231, 235, 1); }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        .slide-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Phase Gradients & Colors */
+        .phase-menstrual { background: linear-gradient(135deg, #FF9A9E 0%, #FECFEF 100%); color: #702459; }
+        .tag-menstrual { background-color: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+        
+        .phase-luteal { background: linear-gradient(135deg, #A18CD1 0%, #FBC2EB 100%); color: #FFFFFF; }
+        .tag-luteal { background-color: #F3E8FF; color: #6B21A8; border: 1px solid #E9D5FF; }
+
+        .phase-ovulation { background: linear-gradient(135deg, #F6D365 0%, #FDA085 100%); color: #744210; }
+        .tag-ovulation { background-color: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
+
+        .phase-follicular { background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%); color: #0f4c3a; }
+        .tag-follicular { background-color: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+        
+        .metric-card { 
+            background: white; border: 1px solid #F3F4F6;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .metric-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body class="text-dark antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <nav class="w-full py-5 px-8 flex justify-between items-center max-w-7xl mx-auto z-40 bg-white/90 backdrop-blur-md sticky top-0 border-b border-gray-100 transition-all">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl font-bold tracking-tight text-gray-900">Sync'd <span class="text-primaryDark font-normal">Coach</span></span>
+        </div>
+        
+        <div id="nav-profile" class="hidden flex items-center gap-4">
+            <div class="text-right hidden md:block">
+                <p class="text-sm font-bold text-gray-900" id="nav-coach-name">Coach Name</p>
+                <p class="text-xs text-gray-500" id="nav-coach-role">Head Coach</p>
+            </div>
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-gray-800 to-black text-white flex items-center justify-center font-bold shadow-md">
+                <i class="fas fa-user"></i>
+            </div>
+            <button onclick="logout()" class="text-gray-400 hover:text-red-500 transition ml-2"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex flex-col items-center justify-center p-4 relative w-full max-w-7xl mx-auto z-10">
+        
+        <div class="fixed top-20 left-0 w-96 h-96 bg-pink-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob pointer-events-none -z-10"></div>
+        <div class="fixed bottom-0 right-0 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000 pointer-events-none -z-10"></div>
+
+        <div id="view-signup" class="w-full max-w-md slide-up">
+            <div class="glass-panel shadow-soft rounded-3xl p-8 md:p-10 border-t-4 border-gray-900">
+                <div class="mb-8">
+                    <h1 class="text-3xl font-extrabold mb-2 text-gray-900">Coach Profile</h1>
+                    <p class="text-gray-500">Create your professional profile to start tracking athletes.</p>
+                </div>
+
+                <form onsubmit="handleCoachSignup(event)" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Full Name</label>
+                        <input type="text" id="coachNameInput" placeholder="e.g. Coach Carter" 
+                            class="w-full px-5 py-4 rounded-xl border border-gray-200 focus:border-primaryDark focus:ring-2 focus:ring-pink-100 outline-none transition font-medium bg-gray-50" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Specialization</label>
+                        <select id="coachRoleInput" class="w-full px-5 py-4 rounded-xl border border-gray-200 focus:border-primaryDark focus:ring-2 focus:ring-pink-100 outline-none transition font-medium bg-gray-50">
+                            <option value="Performance Coach">Performance Coach</option>
+                            <option value="Strength & Conditioning">Strength & Conditioning</option>
+                            <option value="Head Coach">Head Coach</option>
+                            <option value="Physiotherapist">Physiotherapist</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Email</label>
+                        <input type="email" placeholder="coach@example.com" 
+                            class="w-full px-5 py-4 rounded-xl border border-gray-200 focus:border-primaryDark focus:ring-2 focus:ring-pink-100 outline-none transition font-medium bg-gray-50" required>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-gray-900 text-white py-4 rounded-xl font-bold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 mt-4">
+                        Create Account & Start
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="view-add-athlete" class="hidden w-full max-w-md fade-in">
+            <div id="step-code" class="glass-panel shadow-soft rounded-3xl p-8 md:p-10 border-t-4 border-primaryDark">
+                <div class="text-center mb-8">
+                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-pink-50 text-primaryDark mb-4 shadow-sm">
+                        <i class="fas fa-user-plus text-2xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold mb-2 text-gray-900" id="add-title">Add Student</h2>
+                    <p class="text-gray-500 font-medium text-sm">Enter their unique Sync'd ID to connect.</p>
+                </div>
+                <form onsubmit="handleCodeSubmit(event)">
+                    <div class="mb-6">
+                        <input type="text" id="athleteCode" placeholder="ATH-XXXX-X" 
+                            class="w-full px-5 py-4 rounded-xl border border-gray-300 focus:border-primaryDark focus:ring-2 focus:ring-pink-100 outline-none transition text-lg tracking-widest uppercase text-center font-bold" required>
+                    </div>
+                    <div class="flex gap-3">
+                        <button type="button" onclick="cancelAdd()" id="btn-cancel-add" class="hidden flex-1 bg-gray-100 text-gray-600 py-4 rounded-xl font-bold">Cancel</button>
+                        <button type="submit" class="flex-1 bg-primaryDark text-white py-4 rounded-xl font-bold shadow-glow hover:bg-pink-600 transition-all">Verify Code</button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="step-otp" class="hidden glass-panel shadow-soft rounded-3xl p-8 md:p-10 border-t-4 border-primaryDark">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Confirm Connection</h2>
+                    <p class="text-gray-500 text-sm mt-1">Enter code sent to student's phone.</p>
+                </div>
+                <form onsubmit="handleOtpSubmit(event)">
+                    <div class="flex justify-center gap-3 mb-6">
+                        <input type="text" maxlength="1" class="otp-input w-14 h-14 rounded-xl border border-gray-300 text-center text-2xl font-bold focus:border-primaryDark outline-none">
+                        <input type="text" maxlength="1" class="otp-input w-14 h-14 rounded-xl border border-gray-300 text-center text-2xl font-bold focus:border-primaryDark outline-none">
+                        <input type="text" maxlength="1" class="otp-input w-14 h-14 rounded-xl border border-gray-300 text-center text-2xl font-bold focus:border-primaryDark outline-none">
+                        <input type="text" maxlength="1" class="otp-input w-14 h-14 rounded-xl border border-gray-300 text-center text-2xl font-bold focus:border-primaryDark outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-gray-900 text-white py-4 rounded-xl font-bold shadow-lg transition-all">Link Student Profile</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="view-empty-dashboard" class="hidden w-full max-w-2xl text-center fade-in">
+            <div class="glass-panel p-12 rounded-3xl shadow-sm border-dashed border-2 border-gray-300">
+                <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6 text-gray-400">
+                    <i class="fas fa-users text-3xl"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-900 mb-3">Welcome, Coach!</h2>
+                <p class="text-gray-500 mb-8 max-w-md mx-auto">You haven't added any students yet. Connect with your first athlete to see their cycle data and performance logs here.</p>
+                <button onclick="goToAddAthlete()" class="bg-gray-900 text-white px-8 py-4 rounded-xl font-bold shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all">
+                    <i class="fas fa-plus mr-2"></i> Add Your First Student
+                </button>
+            </div>
+        </div>
+
+        <div id="view-dashboard" class="hidden w-full fade-in pb-12">
+            
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4 border-b border-gray-200 pb-6">
+                <div class="relative z-30">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Viewing Student</p>
+                    <button onclick="toggleDropdown()" class="group flex items-center gap-3 text-3xl font-extrabold text-gray-900 hover:text-primaryDark transition outline-none">
+                        <span id="current-athlete-name">Select Athlete</span>
+                        <i class="fas fa-chevron-down text-lg text-gray-400 group-hover:text-primaryDark transition-transform duration-300" id="dropdown-arrow"></i>
+                    </button>
+
+                    <div id="athlete-dropdown" class="hidden absolute top-full left-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden slide-up">
+                        <div class="p-2" id="athlete-list-container"></div>
+                        <div class="border-t border-gray-100 p-2 bg-gray-50">
+                            <button onclick="goToAddAthlete(true)" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-primaryDark font-bold hover:bg-white transition text-left text-sm">
+                                <div class="w-6 h-6 rounded-full bg-pink-100 flex items-center justify-center"><i class="fas fa-plus text-xs"></i></div>
+                                Add New Student
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <span class="text-sm font-medium text-gray-500 bg-white px-3 py-1 rounded-lg border border-gray-200 shadow-sm">
+                        <i class="fas fa-check-circle text-green-500 mr-1"></i> Live Sync
+                    </span>
+                </div>
+            </div>
+
+            <div id="dashboard-content"></div>
+        </div>
+    </main>
+
+    <div id="logModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity" onclick="closeModal()"></div>
+        <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden transform transition-all scale-100 border border-gray-100">
+            <div class="px-8 py-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-900" id="modalDate">Date</h3>
+                    <p class="text-sm font-medium text-primaryDark mt-1" id="modalPhase">Phase</p>
+                </div>
+                <button onclick="closeModal()" class="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:text-dark transition"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-8 bg-white" id="modal-body-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONSTANTS ---
+        const DATES = ["Today, Jan 05", "Jan 04", "Jan 03", "Jan 02", "Jan 01", "Dec 31", "Dec 30"];
+        
+        // --- 5 MOCK PERSONAS (To be cycled through) ---
+        // This is the pool of students the app will draw from when you "Add Student"
+        const PERSONAS = [
+            {
+                name: "Maya Singh",
+                phaseName: "Menstrual Phase",
+                phaseDay: "Day 2 of 28",
+                phaseClass: "phase-menstrual",
+                tagClass: "tag-menstrual",
+                rec: "Rest & Recharge. Prioritize sleep and warmth.",
+                symptom: "Severe Cramps",
+                energy: "Low 🪫",
+                basePhase: "Menstrual"
+            },
+            {
+                name: "Sarah Jenkins",
+                phaseName: "Luteal Phase",
+                phaseDay: "Day 22 of 28",
+                phaseClass: "phase-luteal",
+                tagClass: "tag-luteal",
+                rec: "Steady State Cardio. Endurance feels harder.",
+                symptom: "Feeling Bloated",
+                energy: "Okay 😐",
+                basePhase: "Luteal"
+            },
+            {
+                name: "Jessica Doe",
+                phaseName: "Ovulation Phase",
+                phaseDay: "Day 14 of 29",
+                phaseClass: "phase-ovulation",
+                tagClass: "tag-ovulation",
+                rec: "Max Strength & PRs. Watch ACL risk.",
+                symptom: "High Motivation",
+                energy: "High 🚀",
+                basePhase: "Ovulation"
+            },
+            {
+                name: "Priya Patel",
+                phaseName: "Follicular Phase",
+                phaseDay: "Day 8 of 28",
+                phaseClass: "phase-follicular",
+                tagClass: "tag-follicular",
+                rec: "Build Strength. High volume lifting.",
+                symptom: "Feeling Strong",
+                energy: "Good ⚡",
+                basePhase: "Follicular"
+            },
+            {
+                name: "Chloe Kim",
+                phaseName: "Luteal Phase",
+                phaseDay: "Day 26 of 28",
+                phaseClass: "phase-luteal",
+                tagClass: "tag-luteal",
+                rec: "Deload Week. Focus on technique.",
+                symptom: "Anxiety",
+                energy: "Low 🪫",
+                basePhase: "Luteal"
+            }
+        ];
+
+        // --- GLOBAL STATE ---
+        let coachProfile = null; 
+        let athletes = []; 
+        let currentAthleteIndex = 0;
+        let isCancelable = false;
+        let nextPersonaIndex = 0; // To cycle through PERSONAS
+
+        // --- HELPER: GENERATE LOGS ---
+        function generateLogsForPersona(basePhase) {
+            const logs = [];
+            
+            for(let i=0; i<7; i++) {
+                let phase = basePhase;
+                let phaseColor = "";
+                let pain = "None";
+                let mood = "Neutral 😐";
+                let energy = "Good ⚡";
+                let flow = null;
+                let notes = "Did light stretching.";
+
+                // Logic to vary data slightly based on phase
+                if (basePhase === "Menstrual") {
+                    phaseColor = "tag-menstrual";
+                    pain = i < 3 ? "Severe" : "Moderate";
+                    energy = "Low 🪫";
+                    mood = i < 2 ? "Low ☁️" : "Irritable 😤";
+                    flow = i < 4 ? { text: "Heavy", icon: "🌊" } : { text: "Light", icon: "💧" };
+                    notes = i < 2 ? "Heat pad all day. Skipped gym." : "Feeling slightly better.";
+                } 
+                else if (basePhase === "Luteal") {
+                    phaseColor = "tag-luteal";
+                    pain = i < 4 ? "Mild" : "None";
+                    energy = i < 2 ? "Low 🪫" : "Okay 😐";
+                    mood = "Anxious 😰";
+                    notes = "Cravings are high. Felt heavy during squats.";
+                }
+                else if (basePhase === "Ovulation") {
+                    phaseColor = "tag-ovulation";
+                    pain = "None";
+                    energy = "High 🚀";
+                    mood = "Great 🌟";
+                    notes = "Hit a PR today! Felt unstoppable.";
+                }
+                else { // Follicular
+                    phaseColor = "tag-follicular";
+                    pain = "None";
+                    energy = "Good ⚡";
+                    mood = "Creative 🙂";
+                    notes = "Good session. volume work felt easy.";
+                }
+
+                logs.push({
+                    date: DATES[i],
+                    phase: phase,
+                    color: phaseColor,
+                    pain: pain,
+                    energy: energy,
+                    mood: mood,
+                    flow: flow,
+                    notes: notes
+                });
+            }
+            return logs;
+        }
+
+        // --- VIEW MANAGEMENT ---
+        const views = {
+            signup: document.getElementById('view-signup'),
+            add: document.getElementById('view-add-athlete'),
+            empty: document.getElementById('view-empty-dashboard'),
+            dashboard: document.getElementById('view-dashboard'),
+            navProfile: document.getElementById('nav-profile')
+        };
+
+        function switchView(viewName) {
+            Object.values(views).forEach(el => el.classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+        }
+
+        // --- 1. COACH SIGNUP FLOW ---
+        function handleCoachSignup(e) {
+            e.preventDefault();
+            const name = document.getElementById('coachNameInput').value;
+            const role = document.getElementById('coachRoleInput').value;
+            coachProfile = { name, role };
+            document.getElementById('nav-coach-name').innerText = name;
+            document.getElementById('nav-coach-role').innerText = role;
+            views.navProfile.classList.remove('hidden');
+            
+            if (athletes.length === 0) switchView('empty');
+            else renderDashboard();
+        }
+
+        // --- 2. ADD ATHLETE FLOW ---
+        function goToAddAthlete(cancelable = false) {
+            isCancelable = cancelable;
+            document.getElementById('btn-cancel-add').classList.toggle('hidden', !cancelable);
+            document.getElementById('athlete-dropdown').classList.add('hidden');
+            
+            document.getElementById('athleteCode').value = '';
+            document.querySelectorAll('.otp-input').forEach(i => i.value = '');
+            document.getElementById('step-code').classList.remove('hidden');
+            document.getElementById('step-otp').classList.add('hidden');
+            
+            switchView('add');
+        }
+
+        function cancelAdd() { renderDashboard(); }
+
+        function handleCodeSubmit(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.innerText = "Verifying...";
+            setTimeout(() => {
+                document.getElementById('step-code').classList.add('hidden');
+                document.getElementById('step-otp').classList.remove('hidden');
+                document.querySelector('.otp-input').focus();
+                btn.innerText = "Verify Code";
+            }, 600);
+        }
+
+        function handleOtpSubmit(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.innerText = "Syncing...";
+            
+            setTimeout(() => {
+                // 1. Pick the next persona from the pool
+                const persona = PERSONAS[nextPersonaIndex];
+                // Cycle index (0 -> 1 -> 2 -> 3 -> 4 -> 0)
+                nextPersonaIndex = (nextPersonaIndex + 1) % PERSONAS.length;
+
+                // 2. Generate their specific logs
+                const newLogs = generateLogsForPersona(persona.basePhase);
+
+                // 3. Create complete object
+                const newAth = {
+                    ...persona,
+                    logs: newLogs
+                };
+                
+                athletes.push(newAth);
+                currentAthleteIndex = athletes.length - 1;
+                
+                renderDashboard();
+                btn.innerText = "Link Student Profile";
+            }, 800);
+        }
+
+        // --- 3. DASHBOARD RENDER ---
+        function renderDashboard() {
+            if (athletes.length === 0) {
+                switchView('empty');
+                return;
+            }
+
+            switchView('dashboard');
+            const data = athletes[currentAthleteIndex];
+
+            // Update Name
+            document.getElementById('current-athlete-name').innerText = data.name;
+
+            // Render Body
+            const content = document.getElementById('dashboard-content');
+            content.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 fade-in">
+                    <div class="${data.phaseClass} p-8 rounded-2xl shadow-lg relative overflow-hidden text-white transform hover:-translate-y-1 transition duration-300">
+                        <div class="relative z-10">
+                            <h3 class="font-bold uppercase tracking-widest text-xs border border-white/30 px-2 py-1 rounded w-fit mb-6">Current Phase</h3>
+                            <h4 class="text-4xl font-extrabold mb-2 tracking-tight">${data.phaseName}</h4>
+                            <p class="text-lg font-medium opacity-90">${data.phaseDay}</p>
+                        </div>
+                        <div class="absolute -bottom-8 -right-8 w-40 h-40 bg-white opacity-20 rounded-full blur-2xl"></div>
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-soft border border-gray-100 flex flex-col justify-center">
+                        <div class="flex justify-between items-start mb-4"><h3 class="font-bold text-gray-400 uppercase tracking-wider text-xs">Today's Focus</h3><i class="fas fa-dumbbell text-gray-300 text-xl"></i></div>
+                        <h4 class="text-xl font-bold mb-2 text-gray-800">${data.rec}</h4>
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-soft border border-gray-100 flex flex-col justify-between">
+                        <div><h3 class="font-bold text-gray-400 uppercase tracking-wider text-xs mb-3">Latest Input</h3><p class="text-2xl font-bold text-gray-800">"${data.symptom}"</p></div>
+                        <div class="flex gap-2 mt-4"><span class="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-xs font-bold">${data.energy}</span></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-soft border border-gray-100 p-6 md:p-8 fade-in">
+                    <h3 class="font-bold text-lg mb-6 text-gray-900">Last 7 Days Logs</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead><tr class="text-xs text-gray-400 uppercase tracking-wider border-b border-gray-100"><th class="pb-4 font-bold pl-4">Date</th><th class="pb-4 font-bold">Phase</th><th class="pb-4 font-bold">Details</th><th class="pb-4 font-bold text-right pr-4">Action</th></tr></thead>
+                            <tbody class="text-sm">
+                                ${data.logs.map((log, idx) => `
+                                <tr class="group hover:bg-gray-50 transition cursor-pointer border-b border-gray-50" onclick="openModal(${idx})">
+                                    <td class="py-5 pl-4 text-gray-900 font-bold">${log.date}</td>
+                                    <td class="py-5"><span class="px-3 py-1 rounded-full text-xs font-bold ${log.color}">${log.phase}</span></td>
+                                    <td class="py-5 text-gray-600 font-medium">${log.pain} Pain • ${log.mood} Mood</td>
+                                    <td class="py-5 text-right pr-4"><i class="fas fa-chevron-right text-gray-300 group-hover:text-primaryDark"></i></td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- 4. DROPDOWN & MODAL UTILS ---
+        function toggleDropdown() {
+            const list = document.getElementById('athlete-list-container');
+            list.innerHTML = athletes.map((a, i) => `
+                <button onclick="selectAthlete(${i})" class="w-full flex items-center justify-between px-4 py-3 rounded-xl hover:bg-gray-50 transition text-left group">
+                    <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center font-bold text-xs">${a.name[0]}</div><span class="font-bold text-gray-700 group-hover:text-black">${a.name}</span></div>
+                    ${i === currentAthleteIndex ? '<i class="fas fa-check text-green-500"></i>' : ''}
+                </button>`).join('');
+            
+            const drop = document.getElementById('athlete-dropdown');
+            drop.classList.toggle('hidden');
+            document.getElementById('dropdown-arrow').classList.toggle('rotate-180');
+        }
+
+        function selectAthlete(index) {
+            currentAthleteIndex = index;
+            renderDashboard();
+            toggleDropdown();
+        }
+
+        function openModal(idx) {
+            const log = athletes[currentAthleteIndex].logs[idx];
+            document.getElementById('modalDate').innerText = log.date;
+            document.getElementById('modalPhase').innerText = log.phase + " Phase";
+            document.getElementById('modal-body-content').innerHTML = `
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="metric-card p-4 rounded-xl border-l-4 border-l-orange-400"><div class="text-xs text-gray-400 font-bold mb-1 uppercase">Pain</div><div class="font-bold text-gray-800">${log.pain}</div></div>
+                    <div class="metric-card p-4 rounded-xl border-l-4 border-l-blue-400"><div class="text-xs text-gray-400 font-bold mb-1 uppercase">Energy</div><div class="font-bold text-gray-800">${log.energy}</div></div>
+                    <div class="metric-card p-4 rounded-xl border-l-4 border-l-purple-400"><div class="text-xs text-gray-400 font-bold mb-1 uppercase">Mood</div><div class="font-bold text-gray-800">${log.mood}</div></div>
+                    ${log.flow ? `<div class="metric-card p-4 rounded-xl border-l-4 border-l-red-500"><div class="text-xs text-gray-400 font-bold mb-1 uppercase">Flow</div><div class="font-bold text-gray-800 flex items-center gap-2"><span>${log.flow.icon}</span> ${log.flow.text}</div></div>` : ''}
+                </div>
+                <div><h4 class="text-xs font-extrabold text-gray-400 uppercase tracking-widest mb-2">Notes</h4><div class="bg-gray-50 p-4 rounded-xl border border-gray-200 text-gray-700 italic text-sm">"${log.notes}"</div></div>
+            `;
+            document.getElementById('logModal').classList.remove('hidden');
+        }
+        function closeModal() { document.getElementById('logModal').classList.add('hidden'); }
+        function logout() { location.reload(); }
+
+        document.querySelectorAll('.otp-input').forEach((input, index, inputs) => {
+            input.addEventListener('input', (e) => { if (e.target.value.length === 1 && index < inputs.length - 1) inputs[index + 1].focus(); });
+            input.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !e.target.value && index > 0) inputs[index - 1].focus(); });
+        });
+
+        window.onclick = function(e) {
+            if (!e.target.closest('#athlete-dropdown') && !e.target.closest('button[onclick="toggleDropdown()"]')) {
+                document.getElementById('athlete-dropdown').classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
